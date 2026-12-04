@@ -4,11 +4,21 @@ on:
   workflow_dispatch:
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
-      - run: bash build.sh
+      - name: Show tools
+        timeout-minutes: 2
+        run: |
+          sw_vers
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
+      - name: Build IPA
+        timeout-minutes: 8
+        run: bash build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: CarDeck
           path: CarDeck.ipa
+
