@@ -1,0 +1,732 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CarDeck</title>
+<style>
+:root{--accent:#1ed760;--glow:rgba(30,215,96,.55)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#000;color:#fff;font:16px -apple-system,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.5}
+svg{display:block;fill:currentColor}
+#app{display:flex;height:100%}
+#side{width:76px;flex:none;background:#1c1c1e;border-radius:0 18px 18px 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 0}
+#clock{font-weight:600;font-size:17px;text-align:center}
+#batt{font-size:11px;color:#98989d;text-align:center}
+.tile{width:54px;height:54px;border-radius:13px;display:flex;align-items:center;justify-content:center;opacity:.45}
+.tile svg{width:32px;height:32px}
+.tile.on{opacity:1;box-shadow:0 0 0 2px #fff}
+#tSp{background:linear-gradient(#38e072,#12993f)}
+#tPc{background:linear-gradient(#ff6a55,#d7261e)}
+#tHome{width:54px;height:48px;border-radius:24px;background:#2c2c2e;display:flex;align-items:center;justify-content:center}
+#tHome svg{width:24px;height:24px}
+#main{flex:1;min-width:0;position:relative;overflow:hidden}
+#bg{position:absolute;inset:0;z-index:0;overflow:hidden}
+#bg i{position:absolute;inset:-12%;background:center/cover;opacity:0;transition:opacity .9s ease}
+#bg i.on{opacity:.38;animation:drift 24s ease-in-out infinite alternate}
+.orb{position:absolute;width:90%;padding-top:90%;border-radius:50%;background-color:var(--accent);-webkit-mask-image:radial-gradient(closest-side,#000,transparent);opacity:.3;transition:background-color .9s;animation:float 14s ease-in-out infinite alternate}
+.orb.a{left:-35%;top:-60%}.orb.b{right:-35%;top:35%;animation-delay:-7s}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.12) translate(2%,-2%)}}
+@keyframes float{from{transform:translate(0,0) scale(1)}to{transform:translate(12%,8%) scale(1.18)}}
+.view{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding:8px 18px 10px;opacity:0;visibility:hidden;transform:translateY(14px) scale(.98);transition:opacity .28s ease,transform .35s cubic-bezier(.2,.8,.2,1),visibility .28s}
+.view.show{opacity:1;visibility:visible;transform:none}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:34px}
+.link{color:var(--accent);font-size:18px;font-weight:500;padding:6px 2px;white-space:nowrap}
+#srcName{color:#aeaeb2;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#now{flex:1;display:flex;gap:18px;align-items:center;min-height:0}
+#art{width:150px;height:150px;flex:none;border-radius:16px;background:#2c2c2e center/cover;box-shadow:0 10px 30px #0008}
+#meta{flex:1;min-width:0;text-align:center}
+#title{font-size:25px;font-weight:700;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#artist{font-size:18px;color:#c7c7cc;margin-top:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#transport{display:flex;justify-content:space-around;align-items:center;margin-top:10px}
+#transport button{width:80px;height:76px;display:flex;align-items:center;justify-content:center}
+#transport svg{width:52px;height:52px}
+#transport #play svg{width:62px;height:62px}
+.row{display:flex;align-items:center;gap:10px;font-size:13px;color:#c7c7cc;font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:34px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(90deg,#fff var(--p,0%),#ffffff30 var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:11px;background:#fff;margin-top:-7px}
+#volRow svg{width:22px;height:22px;flex:none}
+#extra{min-width:44px;font-size:15px;font-weight:600;padding:6px}
+.tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}
+.tabs button{padding:6px 12px;border-radius:16px;background:#2c2c2e;font-size:14px;white-space:nowrap}
+#search{display:none;margin-top:8px;width:100%;padding:9px 12px;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font-size:16px;-webkit-user-select:text;outline:0}
+#list{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:6px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:7px 0;min-height:60px;border-bottom:1px solid #ffffff18}
+.item .pic{width:46px;height:46px;border-radius:8px;flex:none;background:#2c2c2e center/cover}
+.item div:nth-child(2){min-width:0;flex:1}
+.item b,.item span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.item b{font-size:17px;font-weight:600}
+.item span{font-size:14px;color:#98989d}
+.note{padding:16px 4px;color:#aeaeb2;line-height:1.4}
+.form{overflow-y:auto;flex:1;line-height:1.35;font-size:14px;color:#c7c7cc}
+.form h3{color:#fff;font-size:17px;margin:10px 0 4px}
+.form input{display:block;width:100%;margin:6px 0;padding:10px;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font-size:16px;-webkit-user-select:text}
+.form button{padding:10px 16px;margin:4px 8px 4px 0}
+/* rounder corners */
+#side{border-radius:0 30px 30px 0}
+.tile{border-radius:19px}
+#art{border-radius:30px}
+.item{border-radius:18px;padding:7px 8px}
+.item .pic{border-radius:15px}
+#search,.add input,.form input{border-radius:22px;padding-left:16px}
+.add button,.form button,.tabs button,.tabs button.on{border-radius:22px}
+#toast{border-radius:24px}
+#transport svg path[d^="M6 4h4"],#transport svg path[d^="M6 4l15"],#prev svg path,#next svg path{stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+@media (orientation:portrait){#side{border-radius:30px 30px 0 0}}
+/* glow */
+button{transition:transform .18s cubic-bezier(.3,1.6,.5,1),opacity .2s,color .6s,background-color .6s,box-shadow .6s}
+button:active{transform:scale(.88)}
+.tile.on{box-shadow:0 0 0 2px #fff,0 0 18px 4px var(--glow)}
+#art{position:relative;box-shadow:0 0 28px 6px var(--glow),0 12px 30px #0009;transition:box-shadow .9s,transform .5s cubic-bezier(.3,1.4,.5,1),opacity .3s}
+#art.paused{transform:scale(.9);box-shadow:0 0 14px 1px var(--glow),0 8px 20px #0009}
+#art.swap{animation:swap .55s cubic-bezier(.2,.8,.2,1)}
+@keyframes swap{from{opacity:0;transform:scale(.8)}}
+#meta.swap #title,#meta.swap #artist{animation:rise .45s ease both}
+#meta.swap #artist{animation-delay:.07s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+#title{text-shadow:0 0 18px var(--glow)}
+#transport svg{filter:drop-shadow(0 0 8px var(--glow))}
+#side{position:relative;z-index:2;box-shadow:0 0 24px -6px var(--glow);transition:box-shadow .9s}
+.item{animation:rise .35s ease both}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--accent) var(--p,0%),#ffffff2e var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{box-shadow:0 0 10px 3px var(--glow)}
+.add{display:none;gap:8px;margin-top:8px}
+.add input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:0;background:#2c2c2e;color:#fff;font-size:16px;-webkit-user-select:text}
+.add button,.tabs button.on,.form button{background:var(--accent);color:#000;border-radius:10px;padding:8px 14px;font-weight:600;box-shadow:0 0 14px var(--glow)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#toast{position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:12px;width:max-content;max-width:90%;background:#3a3a3cf2;padding:10px 14px;border-radius:12px;font-size:14px;display:none;text-align:center}
+#toast button{color:var(--accent);font-weight:700;margin-left:10px}
+@media (orientation:portrait){
+  #app{flex-direction:column-reverse}
+  #side{width:100%;height:76px;flex-direction:row;justify-content:space-around;border-radius:18px 18px 0 0}
+  #now{flex-direction:column;justify-content:center}
+  #art{width:min(62vw,300px);height:min(62vw,300px)}
+  #meta{flex:none;width:100%}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav id="side">
+    <div><div id="clock">--:--</div><div id="batt"></div></div>
+    <button class="tile" id="tSp" aria-label="Spotify"><svg viewBox="0 0 24 24"><path d="M9 3v11.6A3.5 3.5 0 1 0 11 18V8h7v4.6a3.5 3.5 0 1 0 2 3.4V3z"/></svg></button>
+    <button class="tile" id="tPc" aria-label="Pocket Casts"><svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4zM4 11h2a6 6 0 0 0 12 0h2a8 8 0 0 1-7 7.9V22h-2v-3.1A8 8 0 0 1 4 11z"/></svg></button>
+    <button id="tHome" aria-label="Now playing"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg></button>
+  </nav>
+
+  <div id="main">
+    <div id="bg"><i></i><i></i><span class="orb a"></span><span class="orb b"></span></div>
+
+    <section class="view show" id="home">
+      <header>
+        <button class="link" id="browseBtn">&#8249; Library</button>
+        <span id="srcName">Spotify</span>
+        <button class="link" id="setupBtn">Setup</button>
+      </header>
+      <div id="now">
+        <div id="art"></div>
+        <div id="meta">
+          <div id="title">Nothing playing</div>
+          <div id="artist">Open the library to pick something</div>
+          <div id="transport">
+            <button id="prev" aria-label="Back"></button>
+            <button id="play" aria-label="Play or pause"></button>
+            <button id="next" aria-label="Forward"></button>
+          </div>
+        </div>
+      </div>
+      <div class="row"><span id="pos">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position"><span id="rem">0:00</span><button id="extra">1&times;</button></div>
+      <div class="row" id="volRow">
+        <svg viewBox="0 0 24 24"><path d="M4 9h4l5-5v16l-5-5H4z"/></svg>
+        <input type="range" id="vol" min="0" max="100" value="50" aria-label="Volume">
+        <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm12-2a6 6 0 0 1 0 10v-2.3a4 4 0 0 0 0-5.4zm0-4a10 10 0 0 1 0 18v-2.1a8 8 0 0 0 0-13.8z"/></svg>
+      </div>
+    </section>
+
+    <section class="view" id="browse">
+      <header><button class="link" data-go="home">&#8249; Back</button><div class="tabs" id="tabs"></div></header>
+      <input id="search" type="search" placeholder="Search Spotify">
+      <div class="add" id="add"><input id="link" placeholder="Paste a Spotify share link" autocapitalize="off" autocorrect="off"><button id="addBtn">Add</button></div>
+      <div id="list"></div>
+    </section>
+
+    <section class="view" id="setup">
+      <header><button class="link" data-go="home">&#8249; Back</button><span>Setup</span><span></span></header>
+      <div class="form">
+        <h3>Spotify <span id="spStatus"></span></h3>
+        <b>No Premium: nothing to set up.</b> The fields below are only for Premium accounts.<br>Paste your app's Client ID. In the Spotify developer dashboard the redirect URI must be exactly <b>http://127.0.0.1:8888/callback</b>
+        <input id="cid" placeholder="Client ID" autocapitalize="off" autocorrect="off">
+        <button id="spIn">Sign in</button><button id="spOut">Sign out</button><button id="spWake">Wake Spotify</button>
+        <h3>Pocket Casts <span id="pcStatus"></span></h3>
+        <input id="pcEmail" type="email" placeholder="Email" autocapitalize="off" autocorrect="off">
+        <input id="pcPass" type="password" placeholder="Password (not saved)">
+        <button id="pcIn">Sign in</button><button id="pcOut">Sign out</button>
+      </div>
+    </section>
+
+    <div id="toast"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} }
+};
+
+/* ---------- native bridge ---------- */
+let seq = 0; const waiting = {};
+function native(op, args) {
+  return new Promise(res => {
+    const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.native;
+    if (!h) return res(null);
+    const id = ++seq; waiting[id] = res;
+    h.postMessage({ id, op, args: args || {} });
+  });
+}
+window.nativeReply = m => { const f = waiting[m.id]; delete waiting[m.id]; if (f) f(m.value); };
+
+async function request(method, url, headers, body) {
+  const r = await native('http', { method, url, headers: headers || {}, body });
+  if (!r) throw new Error('Only works inside the app');
+  let data = null;
+  try { data = r.body ? JSON.parse(r.body) : null; } catch (e) {}
+  if (r.status < 200 || r.status >= 300) {
+    const msg = (data && ((data.error && data.error.message) || data.error_description || data.errorMessage || data.message)) || (r.status ? 'Error ' + r.status : r.body);
+    const err = new Error(msg); err.status = r.status; err.reason = data && data.error && data.error.reason; throw err;
+  }
+  return data;
+}
+
+/* ---------- state ---------- */
+let source = store.get('source', 'spotify');
+const blank = () => ({ title: 'Nothing playing', artist: 'Open the library to pick something', art: '', pos: 0, dur: 0, playing: false });
+let sp = Object.assign(blank(), { shuffle: false, at: 0 });
+let pc = Object.assign(blank(), store.get('pcNow', {}), { playing: false, loaded: false });
+let speed = store.get('speed', 1);
+let seeking = false, voluming = false;
+const premium = () => !!store.get('spAuth'); // otherwise we drive the Spotify app directly
+if (!premium()) sp.artist = 'Add a favourite, or play something in Spotify';
+const cur = () => source === 'spotify' ? sp : pc;
+
+function toast(text, action, fn) {
+  const t = $('toast'); t.textContent = text;
+  if (action) { const b = document.createElement('button'); b.textContent = action; b.onclick = () => { t.style.display = 'none'; fn(); }; t.appendChild(b); }
+  t.style.display = 'block'; clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.style.display = 'none', action ? 9000 : 4000);
+}
+const fail = e => toast(e && e.message ? e.message : String(e));
+
+/* ---------- Spotify ---------- */
+const form = o => Object.entries(o).map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+
+async function spToken(params) {
+  const d = await request('POST', 'https://accounts.spotify.com/api/token', { 'Content-Type': 'application/x-www-form-urlencoded' }, form(params));
+  const old = store.get('spAuth', {});
+  const auth = { access: d.access_token, refresh: d.refresh_token || old.refresh, expires: Date.now() + (d.expires_in - 60) * 1000 };
+  store.set('spAuth', auth); return auth;
+}
+let refreshing = null;
+async function spApi(method, path, body, retried) {
+  let a = store.get('spAuth');
+  if (!a) throw new Error('Sign in to Spotify in Setup');
+  if (retried || Date.now() > a.expires) {
+    refreshing = refreshing || spToken({ grant_type: 'refresh_token', refresh_token: a.refresh, client_id: store.get('cid') })
+      .finally(() => refreshing = null);
+    a = await refreshing;
+  }
+  try {
+    return await request(method, 'https://api.spotify.com/v1' + path,
+      { Authorization: 'Bearer ' + a.access, 'Content-Type': 'application/json' }, body ? JSON.stringify(body) : undefined);
+  } catch (e) {
+    if (e.status === 401 && !retried) return spApi(method, path, body, true);
+    throw e;
+  }
+}
+
+window.nativeMR = m => {
+  if (premium() || pc.playing) return;
+  if (!m.title) { if (sp.playing) { sp.pos = livePos(); sp.playing = false; render(); } return; }
+  if (m.title === pc.title && m.artist === pc.artist) return;
+  if (!sp.seen) $('toast').style.display = 'none';
+  Object.assign(sp, { title: m.title, artist: m.artist, dur: m.duration, pos: m.position, playing: m.playing, at: Date.now(), seen: true });
+  if (m.art !== undefined) sp.art = m.art;
+  render();
+};
+async function spOpen(uri, bounce) {
+  if (pc.playing) { pc.playing = false; pcSave(); }
+  setSource('spotify');
+  if (!(await native('spotifyOpen', { uri, bounce }))) toast('Could not open Spotify. Is it installed?');
+}
+// Play, pause, next and previous for accounts without Premium.
+async function spRemote(cmd) {
+  if (sp.seen && await native('mr', { cmd })) return true;
+  toast('Spotify is not ready. Open it to start playing.', 'Open', () => spOpen('spotify:', true));
+  return false;
+}
+
+function wakePrompt() {
+  toast('Spotify is asleep. Open it, then tap the back arrow at top left.', 'Open', () => native('openSpotify'));
+}
+// Run a player command; if no device is active, target this phone.
+async function spCommand(method, path, body) {
+  try { await spApi(method, path, body); }
+  catch (e) {
+    if (e.status !== 404) throw e;
+    const list = ((await spApi('GET', '/me/player/devices')) || {}).devices || [];
+    const d = list.find(x => x.type === 'Smartphone') || list[0];
+    if (!d) { wakePrompt(); return false; }
+    await spApi(method, path + (path.includes('?') ? '&' : '?') + 'device_id=' + encodeURIComponent(d.id), body);
+  }
+  setTimeout(spPoll, 700);
+  return true;
+}
+
+async function spPoll() {
+  if (!store.get('spAuth')) return;
+  try {
+    const s = await spApi('GET', '/me/player?additional_types=episode');
+    if (!s || !s.item) { sp.playing = false; return render(); }
+    const i = s.item, imgs = (i.album && i.album.images) || i.images || [];
+    Object.assign(sp, {
+      title: i.name,
+      artist: i.artists ? i.artists.map(a => a.name).join(', ') : (i.show && i.show.name) || '',
+      art: imgs.length ? imgs[0].url : '',
+      pos: (s.progress_ms || 0) / 1000, dur: i.duration_ms / 1000,
+      playing: s.is_playing, shuffle: s.shuffle_state, at: Date.now()
+    });
+    render();
+  } catch (e) { if (source === 'spotify') fail(e); }
+}
+
+/* ---------- Pocket Casts (unofficial web player API) ---------- */
+async function pcApi(path, body) {
+  const t = store.get('pcToken');
+  if (!t) throw new Error('Sign in to Pocket Casts in Setup');
+  try {
+    return await request('POST', 'https://api.pocketcasts.com' + path,
+      { Authorization: 'Bearer ' + t, 'Content-Type': 'application/json' }, JSON.stringify(body || {}));
+  } catch (e) {
+    if (e.status === 401) { store.del('pcToken'); throw new Error('Pocket Casts session expired. Sign in again.'); }
+    throw e;
+  }
+}
+const pcArt = uuid => uuid ? 'https://static.pocketcasts.com/discover/images/webp/480/' + uuid + '.webp' : '';
+let queue = [], qi = -1;
+
+async function pauseSpotify() {
+  if (store.get('spAuth') && sp.playing) { sp.playing = false; try { await spApi('PUT', '/me/player/pause'); } catch (e) {} }
+}
+async function pcPlay(ep) {
+  if (!ep.url) return toast('No audio link for this episode');
+  await pauseSpotify();
+  pcSave();
+  const pos = ep.position > 0 && !(ep.dur && ep.position >= ep.dur - 10) ? ep.position : 0;
+  Object.assign(pc, { uuid: ep.uuid, podcast: ep.podcast, url: ep.url, title: ep.title, artist: ep.show || 'Pocket Casts',
+    art: pcArt(ep.podcast), pos, dur: ep.dur || 0, playing: true, loaded: true });
+  setSource('pocketcasts');
+  await native('load', { url: pc.url, position: pos, title: pc.title, artist: pc.artist, art: pc.art });
+  await native('rate', { rate: speed });
+  store.set('pcNow', pc);
+}
+let lastSave = 0;
+function pcSave(done) {
+  if (!pc.uuid || !pc.loaded) return;
+  lastSave = Date.now(); store.set('pcNow', pc);
+  if (!pc.podcast || !store.get('pcToken')) return;
+  pcApi('/sync/update_episode', { uuid: pc.uuid, podcast: pc.podcast, position: Math.floor(done ? pc.dur : pc.pos),
+    status: done ? 3 : 2, duration: Math.floor(pc.dur) }).catch(() => {});
+}
+
+window.nativeState = s => {
+  if (!voluming) setRange($('vol'), s.volume * 100, 100);
+  $('batt').textContent = s.battery >= 0 ? Math.round(s.battery * 100) + '%' : '';
+  if (pc.loaded) {
+    if (s.duration > 0) pc.dur = s.duration;
+    if (s.position > 0) pc.pos = s.position;
+    const was = pc.playing; pc.playing = s.playing;
+    if (s.failed) { pc.loaded = false; toast('This episode could not be played'); }
+    else if ((was && !s.playing) || (s.playing && Date.now() - lastSave > 30000)) pcSave();
+  }
+  render();
+};
+window.nativeEnded = () => {
+  pcSave(true); pc.playing = false; pc.loaded = false;
+  if (qi >= 0 && queue[qi + 1]) pcPlay(queue[++qi]).catch(fail);
+};
+
+/* ---------- controls ---------- */
+const ICON = {
+  play: '<svg viewBox="0 0 24 24"><path d="M6 4l15 8-15 8z"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><rect x="5.5" y="3.5" width="4.8" height="17" rx="2.2"/><rect x="13.7" y="3.5" width="4.8" height="17" rx="2.2"/></svg>',
+  prev: '<svg viewBox="0 0 24 24"><path d="M12 6v12L3 12zm10 0v12l-9-6z"/></svg>',
+  next: '<svg viewBox="0 0 24 24"><path d="M2 6l9 6-9 6zm10 0l9 6-9 6z"/></svg>'
+};
+const jump = (n, back) => '<svg viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"' +
+  (back ? ' transform="matrix(-1 0 0 1 24 0)"' : '') + '><path d="M12 4a9 9 0 1 0 9 9"/><path d="M11 1l3.500 3L11 7"/></g>' +
+  '<text x="12" y="16.500" text-anchor="middle" font-size="9" font-weight="700">' + n + '</text></svg>';
+
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+function setRange(el, v, max) { el.value = v; el.style.setProperty('--p', (v / max * 100) + '%'); }
+const setHTML = (el, h) => { if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } };
+const livePos = () => source === 'spotify' && sp.playing ? Math.min(sp.dur || Infinity, sp.pos + (Date.now() - sp.at) / 1000) : cur().pos;
+
+const DEFAULT = { spotify: [141, 72], pocketcasts: [353, 90] };
+// Most vivid hue in the artwork, or null for black and white covers.
+function dominantHue(im) {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0, 32, 32);
+  const p = g.getImageData(0, 0, 32, 32).data, bins = Array.from({ length: 24 }, () => [0, 0, 0]);
+  for (let i = 0; i < p.length; i += 4) {
+    const r = p[i] / 255, gr = p[i + 1] / 255, b = p[i + 2] / 255, max = Math.max(r, gr, b), d = max - Math.min(r, gr, b);
+    if (max < .2 || d / (max || 1) < .25) continue;
+    let h = max === r ? (gr - b) / d : max === gr ? (b - r) / d + 2 : (r - gr) / d + 4;
+    h = (h * 60 + 360) % 360;
+    const w = d * d, bin = bins[Math.floor(h / 15)];
+    bin[0] += w; bin[1] += Math.cos(h * Math.PI / 180) * w; bin[2] += Math.sin(h * Math.PI / 180) * w;
+  }
+  const best = bins.reduce((a, b) => b[0] > a[0] ? b : a);
+  return best[0] > 2 ? Math.round((Math.atan2(best[2], best[1]) * 180 / Math.PI + 360) % 360) : null;
+}
+function setAccent(h, s) {
+  const r = document.documentElement.style;
+  r.setProperty('--accent', `hsl(${h},${s}%,62%)`);
+  r.setProperty('--glow', `hsla(${h},${s}%,60%,.55)`);
+}
+let artId = 0, bgTurn = 0, shownKey = '';
+const artCache = new Map();
+async function loadArt(url, src) {
+  const mine = ++artId;
+  let data = url.startsWith('data:') ? url : artCache.get(url) || '';
+  if (url && !data) {
+    data = (await native('image', { url })) || '';
+    if (data) { artCache.set(url, data); if (artCache.size > 20) artCache.delete(artCache.keys().next().value); }
+  }
+  let im = null;
+  if (data) { im = new Image(); im.src = data; try { await im.decode(); } catch (e) { im = null; } }
+  if (mine !== artId) return;
+  const art = $('art');
+  art.style.backgroundImage = im ? `url("${data}")` : url ? `url("${url.replace(/"/g, '%22')}")` : 'none';
+  art.classList.remove('swap'); void art.offsetWidth; art.classList.add('swap');
+  const layers = document.querySelectorAll('#bg i'), next = layers[bgTurn ^= 1];
+  layers[bgTurn ^ 1].classList.remove('on');
+  let hue = null;
+  if (im) {
+    // A tiny copy scaled up gives a soft blur without an expensive CSS filter.
+    const c = document.createElement('canvas'); c.width = c.height = 12; c.getContext('2d').drawImage(im, 0, 0, 12, 12);
+    next.style.backgroundImage = `url("${c.toDataURL()}")`; next.classList.add('on');
+    hue = dominantHue(im);
+  }
+  if (hue === null) setAccent(...DEFAULT[src]); else setAccent(hue, 85);
+}
+
+function render() {
+  const s = cur(), isSp = source === 'spotify';
+  $('srcName').textContent = isSp ? 'Spotify' : 'Pocket Casts';
+  $('tSp').classList.toggle('on', isSp); $('tPc').classList.toggle('on', !isSp);
+  if ($('title').textContent !== s.title || $('artist').textContent !== s.artist) {
+    $('title').textContent = s.title; $('artist').textContent = s.artist;
+    const m = $('meta'); m.classList.remove('swap'); void m.offsetWidth; m.classList.add('swap');
+  }
+  $('art').classList.toggle('paused', !s.playing);
+  if (shownKey !== source + s.art) { shownKey = source + s.art; loadArt(s.art, source).catch(() => {}); }
+  setHTML($('play'), s.playing ? ICON.pause : ICON.play);
+  setHTML($('prev'), isSp ? ICON.prev : jump(15, true));
+  setHTML($('next'), isSp ? ICON.next : jump(30, false));
+  const label = isSp ? '\u21c6' : speed + '\u00d7';
+  if ($('extra').textContent !== label) $('extra').textContent = label;
+  $('extra').style.color = isSp && sp.shuffle ? 'var(--accent)' : '#fff';
+  if (!seeking) {
+    const p = livePos();
+    setRange($('seek'), s.dur ? p / s.dur * 1000 : 0, 1000);
+    $('pos').textContent = fmt(p); $('rem').textContent = '-' + fmt(s.dur - p);
+  }
+}
+
+function setSource(s) { source = s; store.set('source', s); render(); }
+
+$('play').onclick = async () => {
+  try {
+    if (source === 'spotify') {
+      const playing = sp.playing;
+      if (!playing && pc.playing) { await native('pause'); pc.playing = false; }
+      if (!premium()) { if (await spRemote(playing ? 1 : 0)) { sp.pos = livePos(); sp.at = Date.now(); sp.playing = !playing; } }
+      else if (await spCommand('PUT', '/me/player/' + (playing ? 'pause' : 'play'))) {
+        sp.pos = livePos(); sp.at = Date.now(); sp.playing = !playing;
+      }
+    } else if (!pc.uuid) { openBrowse(); }
+    else if (!pc.loaded) { await pcPlay({ uuid: pc.uuid, podcast: pc.podcast, url: pc.url, title: pc.title, show: pc.artist, position: pc.pos, dur: pc.dur }); }
+    else if (pc.playing) { await native('pause'); pc.playing = false; pcSave(); }
+    else { await pauseSpotify(); await native('play'); pc.playing = true; }
+    render();
+  } catch (e) { fail(e); }
+};
+function move(dir) {
+  if (source === 'spotify' && !premium()) return spRemote(dir < 0 ? 5 : 4);
+  if (source === 'spotify') return spCommand('POST', '/me/player/' + (dir < 0 ? 'previous' : 'next')).catch(fail);
+  if (!pc.loaded) return;
+  pc.pos = Math.max(0, pc.pos + (dir < 0 ? -15 : 30)); native('seek', { t: pc.pos }); render();
+}
+$('prev').onclick = () => move(-1);
+$('next').onclick = () => move(1);
+$('extra').onclick = () => {
+  if (source === 'spotify' && !premium()) return spRemote(6);
+  if (source === 'spotify') return spCommand('PUT', '/me/player/shuffle?state=' + !sp.shuffle).then(ok => { if (ok) { sp.shuffle = !sp.shuffle; render(); } }).catch(fail);
+  const speeds = [1, 1.2, 1.5, 1.8, 2, 0.8];
+  speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
+  store.set('speed', speed); native('rate', { rate: speed }); render();
+};
+$('seek').oninput = e => { seeking = true; const t = e.target.value / 1000 * cur().dur; setRange(e.target, e.target.value, 1000); $('pos').textContent = fmt(t); $('rem').textContent = '-' + fmt(cur().dur - t); };
+$('seek').onchange = e => {
+  const t = e.target.value / 1000 * cur().dur; seeking = false;
+  if (source === 'spotify') { sp.pos = t; sp.at = Date.now(); if (premium()) spCommand('PUT', '/me/player/seek?position_ms=' + Math.floor(t * 1000)).catch(fail); else native('mrSeek', { t }); }
+  else if (pc.loaded) { pc.pos = t; native('seek', { t }); }
+  render();
+};
+let volTimer;
+$('vol').oninput = e => {
+  voluming = true; clearTimeout(volTimer); volTimer = setTimeout(() => voluming = false, 1500);
+  setRange(e.target, e.target.value, 100); native('setVolume', { v: e.target.value / 100 });
+};
+
+/* ---------- screens ---------- */
+function show(id) { document.querySelectorAll('.view').forEach(v => v.classList.toggle('show', v.id === id)); $('toast').style.display = 'none'; }
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => show(b.dataset.go));
+$('tHome').onclick = () => show('home');
+$('tSp').onclick = () => { setSource('spotify'); openBrowse(); spPoll(); };
+$('tPc').onclick = () => { setSource('pocketcasts'); openBrowse(); };
+$('browseBtn').onclick = () => openBrowse();
+$('setupBtn').onclick = () => { status(); show('setup'); };
+
+/* ---------- library ---------- */
+const TABS = {
+  spotify: ['Playlists', 'Liked', 'Recent', 'Search'],
+  pocketcasts: ['Up Next', 'In Progress', 'New', 'Podcasts']
+};
+const lastTab = { spotify: 'Playlists', pocketcasts: 'Up Next' };
+let loadId = 0;
+
+function note(text) { $('list').innerHTML = ''; const d = document.createElement('div'); d.className = 'note'; d.textContent = text; $('list').appendChild(d); }
+function rows(items, append) {
+  if (!append) { $('list').innerHTML = ''; $('list').scrollTop = 0; }
+  if (!items.length && !$('list').children.length) return note('Nothing here yet.');
+  for (const it of items) {
+    const b = document.createElement('button'); b.className = 'item';
+    const pic = document.createElement('div'); pic.className = 'pic';
+    if (it.art) pic.style.backgroundImage = 'url("' + it.art.replace(/"/g, '%22') + '")';
+    const t = document.createElement('div'), n = document.createElement('b'), s = document.createElement('span');
+    n.textContent = it.name; s.textContent = it.sub || ''; t.append(n, s); b.append(pic, t);
+    b.style.animationDelay = Math.min(10, $('list').children.length) * 35 + 'ms';
+    b.onclick = () => Promise.resolve(it.tap()).catch(fail);
+    if (it.remove) {
+      const x = document.createElement('span'); x.textContent = '\u2715'; x.style.padding = '12px';
+      x.onclick = e => { e.stopPropagation(); it.remove(); }; b.appendChild(x);
+    }
+    $('list').appendChild(b);
+  }
+}
+function openBrowse(tab) {
+  show('browse'); render();
+  tab = tab || lastTab[source]; lastTab[source] = tab;
+  $('tabs').innerHTML = '';
+  const names = source === 'spotify' && !premium() ? ['Favourites', 'Search'] : TABS[source];
+  if (!names.includes(tab)) tab = lastTab[source] = names[0];
+  for (const name of names) {
+    const b = document.createElement('button'); b.textContent = name; b.className = name === tab ? 'on' : '';
+    b.onclick = () => openBrowse(name); $('tabs').appendChild(b);
+  }
+  $('search').style.display = tab === 'Search' ? 'block' : 'none';
+  const mine = ++loadId, live = () => mine === loadId;
+  const free = source === 'spotify' && !premium();
+  $('add').style.display = free && tab === 'Favourites' ? 'flex' : 'none';
+  if (free && tab === 'Favourites') return favourites();
+  if (free) { $('search').style.display = 'block'; $('search').value = ''; return note('Press search to see results in Spotify. Tap the back arrow at top left to return.'); }
+  if (tab === 'Search') { $('search').value = ''; return note('Type a song, artist or album, then press search.'); }
+  note('Loading…');
+  (source === 'spotify' ? spBrowse : pcBrowse)(tab, live).catch(e => { if (live()) note(e.message); });
+}
+
+const img = list => list && list.length ? list[list.length - 1].url : '';
+async function spStart(body) {
+  if (pc.playing) { await native('pause'); pc.playing = false; pcSave(); }
+  setSource('spotify');
+  if (await spCommand('PUT', '/me/player/play', body)) show('home');
+}
+const trackRow = (t, tap) => ({ name: t.name, sub: (t.artists || []).map(a => a.name).join(', '), art: img(t.album && t.album.images), tap });
+const trackRows = tracks => tracks.map((t, i) => trackRow(t, () => spStart({ uris: tracks.slice(i, i + 50).map(x => x.uri) })));
+
+async function spBrowse(tab, live) {
+  if (tab === 'Playlists') {
+    const d = await spApi('GET', '/me/playlists?limit=50'); if (!live()) return;
+    rows(d.items.filter(Boolean).map(p => ({ name: p.name, sub: 'Playlist', art: p.images && p.images[0] && p.images[0].url, tap: () => spPlaylist(p) })));
+  } else if (tab === 'Liked') {
+    const d = await spApi('GET', '/me/tracks?limit=50'); if (!live()) return;
+    rows(trackRows(d.items.map(x => x.track).filter(Boolean)));
+  } else {
+    const d = await spApi('GET', '/me/player/recently-played?limit=50'); if (!live()) return;
+    const seen = new Set();
+    rows(trackRows(d.items.map(x => x.track).filter(t => t && !seen.has(t.uri) && seen.add(t.uri))));
+  }
+}
+async function spPlaylist(p, offset = 0) {
+  const mine = offset ? loadId : ++loadId;
+  const all = { name: 'Play whole playlist', sub: p.name, tap: () => spStart({ context_uri: p.uri }) };
+  if (!offset) note('Loading…');
+  let d;
+  try { d = await spApi('GET', '/playlists/' + p.id + '/items?limit=50&offset=' + offset); }
+  catch (e) { if (mine === loadId) rows([all]); return; } // Spotify only lists songs for your own playlists
+  if (mine !== loadId) return;
+  const out = (d.items || []).map((x, i) => ({ t: x.item || x.track, n: offset + i })).filter(x => x.t && x.t.uri)
+    .map(x => trackRow(x.t, () => spStart({ context_uri: p.uri, offset: { position: x.n } })));
+  if (offset) $('list').lastElementChild.remove(); else out.unshift(all);
+  if (d.next) out.push({ name: 'Load more', tap: () => spPlaylist(p, offset + 50) });
+  rows(out, offset > 0);
+}
+$('search').addEventListener('keydown', async e => {
+  if (e.key !== 'Enter') return;
+  const q = e.target.value.trim(); if (!q) return;
+  e.target.blur();
+  if (!premium()) return spOpen('spotify:search:' + encodeURIComponent(q), false);
+  const mine = ++loadId; note('Searching…');
+  try {
+    const d = await spApi('GET', '/search?type=track,album&limit=10&q=' + encodeURIComponent(q));
+    if (mine !== loadId) return;
+    const tracks = trackRows(((d.tracks && d.tracks.items) || []).filter(Boolean));
+    const albums = ((d.albums && d.albums.items) || []).filter(Boolean).map(a => ({ name: a.name, sub: 'Album · ' + a.artists.map(x => x.name).join(', '), art: img(a.images), tap: () => spStart({ context_uri: a.uri }) }));
+    rows(tracks.concat(albums));
+  } catch (err) { if (mine === loadId) note(err.message); }
+});
+
+function favourites() {
+  const favs = store.get('favs', []);
+  if (!favs.length) return note('In Spotify, tap Share > Copy link on a playlist, album or song, then paste it above.');
+  rows(favs.map(f => ({ name: f.name, sub: f.type, art: f.art, tap: () => { show('home'); return spOpen(f.uri, true); },
+    remove: () => { store.set('favs', store.get('favs', []).filter(x => x.uri !== f.uri)); favourites(); } })));
+}
+$('addBtn').onclick = async () => {
+  const m = $('link').value.match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(track|album|playlist|artist|show|episode)[\/:]([A-Za-z0-9]+)/);
+  if (!m) return toast('That is not a Spotify share link (it should contain open.spotify.com)');
+  const f = { uri: 'spotify:' + m[1] + ':' + m[2], type: m[1][0].toUpperCase() + m[1].slice(1), name: 'Spotify ' + m[1], art: '' };
+  try {
+    const d = await request('GET', 'https://open.spotify.com/oembed?url=' + encodeURIComponent('https://open.spotify.com/' + m[1] + '/' + m[2]));
+    f.name = d.title || f.name; f.art = d.thumbnail_url || '';
+  } catch (e) {}
+  store.set('favs', [f].concat(store.get('favs', []).filter(x => x.uri !== f.uri)));
+  $('link').value = ''; $('link').blur(); favourites();
+};
+
+// Normalise the slightly different episode shapes into one.
+function episode(e, extra) {
+  e = Object.assign({}, e, extra);
+  return { uuid: e.uuid, url: e.url, title: e.title, podcast: e.podcastUuid || e.podcast, show: e.podcastTitle || '',
+    position: e.playedUpTo || 0, dur: e.duration || 0, published: e.published };
+}
+function episodeRows(eps) {
+  return eps.map((ep, i) => ({
+    name: ep.title,
+    sub: [ep.show, ep.published ? new Date(ep.published).toLocaleDateString() : '', ep.position ? fmt(ep.position) + ' played' : ''].filter(Boolean).join(' · '),
+    art: pcArt(ep.podcast),
+    tap: async () => { queue = eps; qi = i; await pcPlay(ep); show('home'); }
+  }));
+}
+async function pcSubs() {
+  return ((await pcApi('/user/podcast/list', { v: 1 })) || {}).podcasts || [];
+}
+async function pcBrowse(tab, live) {
+  if (tab === 'Podcasts') {
+    const subs = await pcSubs(); if (!live()) return;
+    rows(subs.map(p => ({ name: p.title, sub: p.author, art: pcArt(p.uuid), tap: () => pcShow(p) })));
+    return;
+  }
+  const titles = {};
+  try { (await pcSubs()).forEach(p => titles[p.uuid] = p.title); } catch (e) {}
+  let eps;
+  if (tab === 'Up Next') {
+    const d = await pcApi('/up_next/list', { version: 2, model: 'webplayer', serverModified: '0', showPlayStatus: true });
+    const progress = {}, info = {};
+    (d.episodeSync || []).forEach(s => progress[s.uuid] = s);
+    (d.episodes || []).forEach(e => info[e.uuid] = e);
+    const order = d.order || (d.episodes || []).map(e => e.uuid);
+    eps = order.map(u => info[u] && episode(info[u], progress[u])).filter(Boolean);
+  } else {
+    const d = await pcApi(tab === 'New' ? '/user/new_releases' : '/user/in_progress');
+    eps = (d.episodes || []).map(e => episode(e));
+  }
+  eps.forEach(e => e.show = e.show || titles[e.podcast] || '');
+  if (live()) rows(episodeRows(eps));
+}
+async function pcShow(p) {
+  const mine = ++loadId; note('Loading…');
+  const d = await request('GET', 'https://podcast-api.pocketcasts.com/podcast/full/' + encodeURIComponent(p.uuid));
+  const eps = ((d && d.podcast && d.podcast.episodes) || []).slice()
+    .sort((a, b) => String(b.published).localeCompare(String(a.published))).slice(0, 60)
+    .map(e => episode(e, { podcastUuid: p.uuid, podcastTitle: p.title }));
+  try {
+    const sync = await pcApi('/user/podcast/episodes', { uuid: p.uuid });
+    const m = {}; (sync.episodes || []).forEach(s => m[s.uuid] = s.playedUpTo || 0);
+    eps.forEach(e => e.position = m[e.uuid] || 0);
+  } catch (e) {}
+  if (mine === loadId) rows(episodeRows(eps));
+}
+
+/* ---------- setup ---------- */
+function status() {
+  $('cid').value = store.get('cid', '');
+  $('spStatus').textContent = premium() ? '✓ Premium sign-in' : '✓ ready';
+  $('pcStatus').textContent = store.get('pcToken') ? '✓ signed in' : '';
+}
+$('spIn').onclick = async () => {
+  try {
+    const cid = $('cid').value.trim(); if (!cid) return toast('Paste your Client ID first');
+    store.set('cid', cid);
+    const r = await native('spotifyLogin', { clientId: cid });
+    if (!r) return toast('Spotify sign-in cancelled');
+    await spToken({ grant_type: 'authorization_code', code: r.code, redirect_uri: r.redirect, client_id: cid, code_verifier: r.verifier });
+    status(); toast('Spotify connected'); spPoll();
+  } catch (e) { fail(e); }
+};
+$('spOut').onclick = () => { store.del('spAuth'); sp = Object.assign(blank(), { shuffle: false, at: 0 }); status(); render(); };
+$('spWake').onclick = () => native('openSpotify');
+$('pcIn').onclick = async () => {
+  try {
+    const d = await request('POST', 'https://api.pocketcasts.com/user/login', { 'Content-Type': 'application/json' },
+      JSON.stringify({ email: $('pcEmail').value.trim(), password: $('pcPass').value, scope: 'webplayer' }));
+    if (!d || !d.token) throw new Error('No sign-in token returned');
+    store.set('pcToken', d.token); $('pcPass').value = ''; status(); toast('Pocket Casts connected');
+  } catch (e) { fail(e); }
+};
+$('pcOut').onclick = () => { store.del('pcToken'); status(); };
+
+/* ---------- haptics ---------- */
+const haptic = kind => native('haptic', { kind });
+document.addEventListener('click', e => {
+  const b = e.target.closest('button, .item span');
+  if (!b || (b.tagName === 'SPAN' && !b.onclick)) return;
+  haptic(b.id === 'play' ? 'heavy' : b.id === 'prev' || b.id === 'next' ? 'medium' : 'light');
+}, true);
+// Sliders tick every 5% as you drag.
+for (const id of ['seek', 'vol']) {
+  let step = null;
+  $(id).addEventListener('input', e => {
+    const now = Math.round(e.target.value / e.target.max * 20);
+    if (now !== step) { step = now; haptic('tick'); }
+  });
+}
+
+/* ---------- loops ---------- */
+function clock() { const d = new Date(); $('clock').textContent = d.getHours() % 12 || 12; $('clock').textContent += ':' + String(d.getMinutes()).padStart(2, '0'); }
+setInterval(() => { clock(); render(); }, 250);
+setInterval(() => { if (!document.hidden && source === 'spotify' && premium()) spPoll(); }, 4000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { spPoll(); native('mrRefresh'); } else pcSave(); });
+setRange($('vol'), 50, 100); clock(); render(); spPoll();
+native('mrRefresh');
+</script>
+</body>
+</html>
